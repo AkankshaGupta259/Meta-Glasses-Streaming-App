@@ -5,6 +5,8 @@ import android.util.Log
 import okhttp3.*
 import okio.ByteString
 import java.io.ByteArrayOutputStream
+import org.json.JSONObject
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.tts.TTSManager
 
 object FrameSender {
 
@@ -34,6 +36,29 @@ object FrameSender {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 connected = true
                 Log.d(TAG, "Connected to backend")
+            }
+
+            override fun onMessage(
+                webSocket: WebSocket,
+                text: String
+            ) {
+                try {
+                    val json = JSONObject(text)
+
+                    val type = json.getString("type")
+
+                    if (type == "tts") {
+                        val word = json.getString("text")
+                        val confidence = json.getDouble("confidence")
+
+                        Log.d(TAG, "Received prediction: $word ($confidence)")
+
+                        TTSManager.speak(word)
+                    }
+
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to parse backend message", e)
+                }
             }
 
             override fun onFailure(
